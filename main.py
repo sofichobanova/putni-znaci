@@ -1,5 +1,6 @@
 import cv2
 import numpy as np
+import math
 
 img = cv2.imread("snimki/stop.jpg")
 
@@ -31,7 +32,34 @@ else:
     procent = cv2.countNonZero(maska) / vsichki * 100
     print("Червени пиксели:", round(procent, 1), "%")
 
-    cv2.imshow("Original", img)
-    cv2.imshow("Maska cherveno", maska)
-    cv2.waitKey(0)          # чака да натиснеш клавиш
-    cv2.destroyAllWindows()
+    granici = cv2.Canny(maska, 50, 150)
+
+    konturi, _ = cv2.findContours(maska, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    print("Намерени контури:", len(konturi))
+
+    if len(konturi) == 0:
+        print("Не е намерен знак.")
+    else:
+        kontur = max(konturi, key=cv2.contourArea)
+
+        plosht = cv2.contourArea(kontur)
+        perimetar = cv2.arcLength(kontur, True)
+        kraglost = 4 * math.pi * plosht / (perimetar ** 2)
+        x, y, w, h = cv2.boundingRect(kontur)
+
+        print("Площ:", round(plosht), "пиксела")
+        print("Периметър:", round(perimetar), "пиксела")
+        print("Кръглост:", round(kraglost, 2))
+        print("Правоъгълник около знака: x =", x, "y =", y,
+              "ширина =", w, "височина =", h)
+
+        s_kontur = img.copy()
+        cv2.drawContours(s_kontur, [kontur], -1, (0, 255, 0), 3)
+        cv2.rectangle(s_kontur, (x, y), (x + w, y + h), (255, 0, 0), 2)
+
+        cv2.imshow("Original", img)
+        cv2.imshow("Maska cherveno", maska)
+        cv2.imshow("Granici", granici)
+        cv2.imshow("Kontur", s_kontur)
+        cv2.waitKey(0)
+        cv2.destroyAllWindows()
